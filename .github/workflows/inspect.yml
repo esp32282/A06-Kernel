@@ -1,4 +1,4 @@
-name: Inspect source
+name: Inspect source 2
 on:
   workflow_dispatch:
 
@@ -6,22 +6,21 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Bajar source de la release
+      - name: Bajar y abrir capas
         run: |
           curl -L -o base.zip https://github.com/esp32282/A06-Kernel/releases/download/V1/SM-A065F.zip
-          curl -L -o patch.zip https://github.com/esp32282/A06-Kernel/releases/download/V1/SM-A065F_15_Opensource_A065FXXS6BYI1_A065MUBS6BYI1_A065FXXS7BYJ1_A065MUBS7BYJ1.zip
-          ls -lh
-
-      - name: Ver que trae adentro
-        run: |
-          echo "=== BASE ==="
-          unzip -l base.zip | head -50
-          echo "=== PARCHE ==="
-          unzip -l patch.zip | head -100
-
-      - name: Descomprimir y listar estructura
-        run: |
           mkdir -p src && cd src
           unzip -q ../base.zip
-          find . -maxdepth 3 | head -100
-          du -sh *
+          unzip -q SM-A065F_15_Opensource.zip
+          ls -lh
+          echo "=== estructura ==="
+          find . -maxdepth 2 | head -50
+
+      - name: Ver tarballs
+        run: |
+          cd src
+          for f in *.tar.gz *.tgz; do
+            [ -e "$f" ] || continue
+            echo "=== $f ==="
+            tar tzf "$f" | head -30
+          done
