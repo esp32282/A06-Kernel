@@ -1,0 +1,23 @@
+name: Inspect source 10
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extraer Platform y Kernel
+        run: |
+          curl -L -o base.zip https://github.com/esp32282/A06-Kernel/releases/download/V1/SM-A065F.zip
+          mkdir -p src work
+          cd src && unzip -q ../base.zip && unzip -q SM-A065F_15_Opensource.zip
+          tar xzf Platform.tar.gz -C ../work
+          tar xzf Kernel.tar.gz -C ../work
+
+      - name: Ver BUILD y build.sh
+        run: |
+          cd work
+          echo "=== BUILD.bazel ==="
+          cat kernel/kernel_device_modules-6.6/BUILD.bazel
+          echo "=== bazel en build.sh ==="
+          grep -n -E "bazel|mgk|TARGET|BUILD" kernel/kernel_device_modules-6.6/build.sh | head -40 || true
