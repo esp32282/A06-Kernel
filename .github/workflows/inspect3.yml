@@ -1,0 +1,30 @@
+name: Inspect source 3
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extraer kernel y parche
+        run: |
+          curl -L -o base.zip https://github.com/esp32282/A06-Kernel/releases/download/V1/SM-A065F.zip
+          mkdir -p src work && cd src
+          unzip -q ../base.zip
+          unzip -q SM-A065F_15_Opensource.zip
+          tar xzf Kernel.tar.gz -C ../work
+          unzip -q -o SM-A065F_15_Opensource_A065FXXS6BYI1_A065MUBS6BYI1_A065FXXS7BYJ1_A065MUBS7BYJ1.zip -d ../patch
+          cd ../work
+          ls -la
+          du -sh *
+
+      - name: Ver build script y estructura
+        run: |
+          cd work
+          echo "=== build_kernel.sh ==="
+          cat build_kernel.sh
+          echo "=== top level ==="
+          find . -maxdepth 2 -type d | head -60
+          echo "=== parche ==="
+          find ../patch -type f | head -20
+          tar tzf ../patch/A065FXXS6BYI1_kernel.tar.gz | head -50
