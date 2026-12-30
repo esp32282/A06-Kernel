@@ -1,0 +1,27 @@
+name: Inspect source 4
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extraer kernel
+        run: |
+          curl -L -o base.zip https://github.com/esp32282/A06-Kernel/releases/download/V1/SM-A065F.zip
+          mkdir -p src work
+          cd src && unzip -q ../base.zip && unzip -q SM-A065F_15_Opensource.zip
+          tar xzf Kernel.tar.gz -C ../work
+
+      - name: Ver kernel dir y build.sh
+        run: |
+          cd work
+          ls -la kernel/
+          echo "=== build.sh head ==="
+          head -80 kernel/kernel_device_modules-6.6/build.sh
+          echo "=== referencias a prebuilts/clang ==="
+          grep -r -h -o -E "prebuilts/[^\"' ]+|clang-r[0-9]+|CLANG_VERSION[^ ]*" \
+            kernel/kernel_device_modules-6.6/build.sh \
+            kernel/build.config* kernel/kernel_device_modules-6.6/*.bzl 2>/dev/null | sort -u | head -40
+          echo "=== symlinks ==="
+          find kernel -maxdepth 2 -type l -exec ls -la {} \; | head -30
