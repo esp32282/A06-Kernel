@@ -1,0 +1,26 @@
+name: Inspect source 5
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extraer kernel y listar Platform
+        run: |
+          curl -L -o base.zip https://github.com/esp32282/A06-Kernel/releases/download/V1/SM-A065F.zip
+          mkdir -p src work
+          cd src && unzip -q ../base.zip && unzip -q SM-A065F_15_Opensource.zip
+          tar xzf Kernel.tar.gz -C ../work
+          echo "=== Platform top level ==="
+          tar tzf Platform.tar.gz | cut -d/ -f1-2 | sort -u | head -40
+
+      - name: Ver setup y bazel.sh
+        run: |
+          cd work/kernel
+          echo "=== symlinks rotos ==="
+          find . -maxdepth 3 -xtype l | head -30
+          echo "=== _setup_env.sh ==="
+          cat kernel_device_modules-6.6/kernel/kleaf/_setup_env.sh 2>/dev/null || find . -name "_setup_env.sh" -exec cat {} \;
+          echo "=== bazel.sh head ==="
+          head -60 build/kernel/kleaf/bazel.sh
