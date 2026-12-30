@@ -20,10 +20,10 @@ jobs:
           echo "=== constants ==="
           cat kernel-6.6/build.config.constants
           echo "=== BUILD files ==="
-          ls kernel/kernel_device_modules-6.6/BUILD* kernel/BUILD* 2>/dev/null
+          ls kernel/kernel_device_modules-6.6/BUILD* kernel/BUILD* 2>/dev/null || true
           echo "=== targets mgk ==="
           grep -r -h -E "define_mgk|mgk_64_kernel|name = \"mgk|kernel_aarch64" \
             kernel/kernel_device_modules-6.6/BUILD.bazel \
-            kernel/kernel_device_modules-6.6/kernel/BUILD.bazel 2>/dev/null | head -40
+            kernel/kernel_device_modules-6.6/kernel/BUILD.bazel 2>/dev/null | head -40 || true
           echo "=== donde esta mgk_64.bzl cargado ==="
-          grep -r -l "mgk_64" --include="BUILD.bazel" kernel/ 2>/dev/null | head
+          grep -r -l "mgk_64" --include="BUILD.bazel" kernel/ 2>/dev/null | head || true
