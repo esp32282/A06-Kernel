@@ -79,6 +79,21 @@ jobs:
           scripts/config --file out/.config --enable KSU_MANUAL_HOOK
           scripts/config --file out/.config --disable KSU_KPROBES_HOOK
           scripts/config --file out/.config --enable KSU_SUSFS
+          scripts/config --file out/.config --enable KSU_SUSFS_HAS_MAGIC_MOUNT
+          scripts/config --file out/.config --enable KSU_SUSFS_SUS_PATH
+          scripts/config --file out/.config --enable KSU_SUSFS_SUS_MOUNT
+          scripts/config --file out/.config --enable KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT
+          scripts/config --file out/.config --enable KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT
+          scripts/config --file out/.config --enable KSU_SUSFS_SUS_KSTAT
+          scripts/config --file out/.config --enable KSU_SUSFS_SUS_OVERLAYFS
+          scripts/config --file out/.config --enable KSU_SUSFS_TRY_UMOUNT
+          scripts/config --file out/.config --enable KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT
+          scripts/config --file out/.config --enable KSU_SUSFS_SPOOF_UNAME
+          scripts/config --file out/.config --enable KSU_SUSFS_ENABLE_LOG
+          scripts/config --file out/.config --enable KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
+          scripts/config --file out/.config --enable KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+          scripts/config --file out/.config --enable KSU_SUSFS_OPEN_REDIRECT
+          scripts/config --file out/.config --enable KSU_SUSFS_SUS_MAP
           scripts/config --file out/.config --enable KALLSYMS
           scripts/config --file out/.config --enable KALLSYMS_ALL
           make O=out ARCH=arm64 LLVM=1 olddefconfig
