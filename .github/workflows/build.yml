@@ -46,6 +46,7 @@ jobs:
           cp /tmp/susfs/kernel_patches/include/linux/susfs.h include/linux/
           cp /tmp/susfs/kernel_patches/include/linux/susfs_def.h include/linux/ || true
           patch -p1 --forward < /tmp/susfs/kernel_patches/50_add_susfs_in_gki-android15-6.6.patch || true
+          grep -n "CL_COPY" include/linux/mount.h || true
           python3 - << 'PY'
           import pathlib
           for name in ["fs/namespace.c","fs/proc/base.c","mm/memory.c"]:
@@ -54,14 +55,15 @@ jobs:
               idx=max(i for i,l in enumerate(lines[:160]) if l.startswith("#include <linux/"))
               lines[idx+1:idx+1]=["#ifdef CONFIG_KSU_SUSFS\n","#include <linux/susfs_def.h>\n","#include <linux/susfs.h>\n","#endif\n"]
               p.write_text("".join(lines)); print(name,"include en linea",idx+2)
+          p=pathlib.Path("fs/namespace.c"); t=p.read_text()
+          if "extern bool susfs_is_current_ksu_domain" not in t:
+              t=t.replace("#include <linux/susfs.h>\n","#include <linux/susfs.h>\nextern bool susfs_is_current_ksu_domain(void);\nextern struct static_key_false susfs_is_hide_sus_mnts_for_non_su_procs_enabled;\n#ifndef CL_COPY_MNT_NS\n#define CL_COPY_MNT_NS BIT(4)\n#endif\n",1)
+              p.write_text(t); print("namespace externs metidos")
           PY
-          echo "=== DIAGNOSTICO ==="
-          grep -rn "susfs_is_current_ksu_domain" include/linux/ fs/namespace.c drivers/kernelsu/ fs/susfs.c 2>/dev/null | head -n 20 || true
-          grep -rn "CL_COPY_MNT_NS" include/linux/ fs/namespace.c 2>/dev/null | head -n 20 || true
-          grep -rn "susfs_is_hide_sus_mnts" include/linux/ fs/namespace.c drivers/kernelsu/ fs/susfs.c 2>/dev/null | head -n 20 || true
-          grep -n "SUSFS_VERSION" include/linux/susfs.h drivers/kernelsu/include/*.h 2>/dev/null | head || true
-          head -5 Makefile
-          exit 1
+          grep -n "susfs_is_current_ksu_domain\|CL_COPY_MNT_NS" fs/namespace.c | head
+          echo "=== REJECTS ==="
+          find . -name "*.rej" -print
+          ls drivers/kernelsu/ || true
 
       - name: Compilar con config stock
         run: |
