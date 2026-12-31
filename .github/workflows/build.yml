@@ -21,9 +21,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev dwarves
           mkdir -p clang-r510928
-          curl -L -o clang.tar.gz "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r510928.tar.gz"
+          curl -L -o clang.tar.gz "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android15-release/clang-r510928.tar.gz"
+          ls -lh clang.tar.gz
           tar xzf clang.tar.gz -C clang-r510928
-          ls clang-r510928/bin/clang
           clang-r510928/bin/clang --version | head -1
           ls -lh config.txt
 
