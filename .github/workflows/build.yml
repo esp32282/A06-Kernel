@@ -2,6 +2,9 @@ name: Build kernel
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -26,10 +29,15 @@ jobs:
 
       - name: Descargar clang r510928
         if: steps.cache-clang.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p clang-r510928
-          curl -sL -o clang.tar.gz "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android15-release/clang-r510928.tar.gz"
+          curl -fL -o clang.tar.gz "https://github.com/${{ github.repository }}/releases/download/tools/clang-r510928.tar.gz" || curl -sL -o clang.tar.gz "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android15-release/clang-r510928.tar.gz"
           tar xzf clang.tar.gz -C clang-r510928
+          cp clang.tar.gz clang-r510928.tar.gz
+          gh release view tools >/dev/null 2>&1 || gh release create tools --title tools --notes "clang congelado"
+          gh release upload tools clang-r510928.tar.gz --clobber || true
 
       - name: Instalar deps
         run: |
@@ -103,10 +111,31 @@ jobs:
         if: failure()
         run: grep -n -E "error:|undefined|fatal|No rule" /tmp/build.log | head -n 50
 
-      - name: Subir Image
+      - name: Empacar boot.img
+        run: |
+          ls -lh boot.img
+          curl -sL -o magisk.apk https://github.com/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk
+          unzip -q -o magisk.apk "lib/x86_64/libmagiskboot.so" -d magisk
+          cp magisk/lib/x86_64/libmagiskboot.so magiskboot && chmod +x magiskboot
+          mkdir -p repack && cd repack
+          ../magiskboot unpack ../boot.img || true
+          ls -lh
+          file kernel || true
+          cp ../work/kernel-6.6/out/arch/arm64/boot/Image.gz kernel
+          ../magiskboot repack ../boot.img ../boot-sukisu.img
+          cd ..
+          ls -lh boot.img boot-sukisu.img
+          tar -cf boot-sukisu.tar boot-sukisu.img
+          md5sum -t boot-sukisu.tar >> boot-sukisu.tar
+          mv boot-sukisu.tar boot-sukisu.tar.md5
+          ls -lh boot-sukisu.*
+
+      - name: Subir Image y boot
         uses: actions/upload-artifact@v4
         with:
           name: kernel-A065F-SukiSU
           path: |
             work/kernel-6.6/out/arch/arm64/boot/Image
             work/kernel-6.6/out/arch/arm64/boot/Image.gz
+            boot-sukisu.img
+            boot-sukisu.tar.md5
