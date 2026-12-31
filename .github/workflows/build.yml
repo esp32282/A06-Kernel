@@ -4,7 +4,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -16,15 +16,20 @@ jobs:
           tar xzf Platform.tar.gz -C ../work
           tar xzf Kernel.tar.gz -C ../work
 
-      - name: Instalar clang
+      - name: Descargar clang r510928
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang lld llvm bc bison flex libssl-dev libelf-dev dwarves
-          clang --version | head -1
+          sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev dwarves
+          mkdir -p clang-r510928
+          curl -L -o clang.tar.gz "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r510928.tar.gz"
+          tar xzf clang.tar.gz -C clang-r510928
+          ls clang-r510928/bin/clang
+          clang-r510928/bin/clang --version | head -1
           ls -lh config.txt
 
       - name: Compilar con config stock
         run: |
+          export PATH="$PWD/clang-r510928/bin:$PATH"
           cd work/kernel-6.6
           mkdir -p out
           cp ../../config.txt out/.config
