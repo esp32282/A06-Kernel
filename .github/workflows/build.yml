@@ -36,6 +36,19 @@ jobs:
           sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev dwarves binutils
           clang-r510928/bin/clang --version | head -1
 
+      - name: SukiSU builtin + SUSFS + manual hook
+        run: |
+          cd work/kernel-6.6
+          curl -LSs "https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU-Ultra/builtin/kernel/setup.sh" | bash -s builtin
+          git clone --depth=1 -b gki-android15-6.6 https://gitlab.com/simonpunk/susfs4ksu.git /tmp/susfs
+          cp /tmp/susfs/kernel_patches/fs/susfs.c fs/
+          cp /tmp/susfs/kernel_patches/include/linux/susfs.h include/linux/
+          cp /tmp/susfs/kernel_patches/include/linux/susfs_def.h include/linux/ || true
+          patch -p1 --forward < /tmp/susfs/kernel_patches/50_add_susfs_in_gki-android15-6.6.patch || true
+          echo "=== REJECTS ==="
+          find . -name "*.rej" -print
+          ls drivers/kernelsu/ || true
+
       - name: Compilar con config stock
         run: |
           export PATH="$PWD/clang-r510928/bin:$PATH"
@@ -51,14 +64,21 @@ jobs:
           scripts/config --file out/.config --disable MODULE_SIG_ALL
           scripts/config --file out/.config --enable MODULE_FORCE_LOAD
           scripts/config --file out/.config --disable MODVERSIONS
+          scripts/config --file out/.config --enable KSU
+          scripts/config --file out/.config --enable KSU_MANUAL_HOOK
+          scripts/config --file out/.config --disable KSU_KPROBES_HOOK
+          scripts/config --file out/.config --enable KSU_SUSFS
+          scripts/config --file out/.config --enable KALLSYMS
+          scripts/config --file out/.config --enable KALLSYMS_ALL
           make O=out ARCH=arm64 LLVM=1 olddefconfig
+          grep -E "CONFIG_KSU|CONFIG_MODULE_SIG|CONFIG_KALLSYMS" out/.config || true
           make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz
           ls -lh out/arch/arm64/boot/
 
       - name: Subir Image
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-A065F
+          name: kernel-A065F-SukiSU
           path: |
             work/kernel-6.6/out/arch/arm64/boot/Image
             work/kernel-6.6/out/arch/arm64/boot/Image.gz
