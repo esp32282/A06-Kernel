@@ -46,7 +46,11 @@ jobs:
           scripts/config --file out/.config --disable AUTOFDO_CLANG --disable PROPELLER_CLANG
           scripts/config --file out/.config --set-str SYSTEM_TRUSTED_KEYS ""
           scripts/config --file out/.config --set-str SYSTEM_REVOCATION_KEYS ""
-          scripts/config --file out/.config --set-str MODULE_SIG_KEY "certs/signing_key.pem"
+          scripts/config --file out/.config --disable MODULE_SIG
+          scripts/config --file out/.config --disable MODULE_SIG_FORCE
+          scripts/config --file out/.config --disable MODULE_SIG_ALL
+          scripts/config --file out/.config --enable MODULE_FORCE_LOAD
+          scripts/config --file out/.config --disable MODVERSIONS
           make O=out ARCH=arm64 LLVM=1 olddefconfig
           make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz
           ls -lh out/arch/arm64/boot/
