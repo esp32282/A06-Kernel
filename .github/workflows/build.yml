@@ -14,16 +14,23 @@ jobs:
           tar xzf Platform.tar.gz -C ../work
           tar xzf Kernel.tar.gz -C ../work
 
-      - name: Revisar tools y prebuilts
+      - name: Instalar clang
         run: |
-          cd work
-          ls tools/ 2>/dev/null | head -20 || true
-          ls prebuilts/clang/host/linux-x86/ 2>/dev/null || true
-          ls build/ 2>/dev/null | head || true
-          df -h . | tail -1
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld llvm bc bison flex libssl-dev libelf-dev dwarves
+          clang --version | head -1
 
-      - name: Compilar mgk_64_k66
+      - name: Ver defconfigs
         run: |
           cd work
-          export PROJECT=mgk TARGET=64 MODE=k66
-          tools/bazel build --config=stamp -- //kernel/kernel_device_modules-6.6:${PROJECT}_${TARGET}_${MODE} 2>&1 | tail -100
+          wc -l kernel/kernel_device_modules-6.6/arch/arm64/configs/*defconfig
+          head -20 kernel/kernel_device_modules-6.6/arch/arm64/configs/a06_defconfig
+
+      - name: Compilar con make
+        run: |
+          cd work
+          cp kernel/kernel_device_modules-6.6/arch/arm64/configs/*defconfig kernel-6.6/arch/arm64/configs/ || true
+          cd kernel-6.6
+          make O=out ARCH=arm64 LLVM=1 a06_defconfig 2>&1 | tail -30
+          make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz 2>&1 | tail -50
+          ls -lh out/arch/arm64/boot/
