@@ -35,8 +35,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev dwarves binutils
           clang-r510928/bin/clang --version | head -1
-          clang-r510928/bin/llvm-ar --version || echo "llvm-ar no jala"
-          ar --version | head -1
 
       - name: Compilar con config stock
         run: |
@@ -44,12 +42,15 @@ jobs:
           cd work/kernel-6.6
           mkdir -p out
           cp ../../config.txt out/.config
-          make O=out ARCH=arm64 LLVM=1 AR=ar olddefconfig
+          make O=out ARCH=arm64 LLVM=1 olddefconfig
           scripts/config --file out/.config --disable AUTOFDO_CLANG --disable PROPELLER_CLANG
-          make O=out ARCH=arm64 LLVM=1 AR=ar olddefconfig
-          if ! make O=out ARCH=arm64 LLVM=1 AR=ar -j$(nproc) Image.gz > build.log 2>&1; then
-            echo "=== ULTIMAS 40 LINEAS ==="
-            tail -40 build.log
+          make O=out ARCH=arm64 LLVM=1 olddefconfig
+          if ! make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz > build.log 2>&1; then
+            echo "=== REINTENTO SOLO ESE TARGET ==="
+            make O=out ARCH=arm64 LLVM=1 V=1 kernel/built-in.a || true
+            echo "=== ARCHIVOS QUE FALTAN EN kernel ==="
+            ls out/kernel/*.o | wc -l
+            df -h .
             exit 1
           fi
           tail -20 build.log
