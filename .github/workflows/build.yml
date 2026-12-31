@@ -35,6 +35,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev dwarves binutils
           clang-r510928/bin/clang --version | head -1
+          free -h
 
       - name: Compilar con config stock
         run: |
@@ -45,12 +46,12 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 olddefconfig
           scripts/config --file out/.config --disable AUTOFDO_CLANG --disable PROPELLER_CLANG
           make O=out ARCH=arm64 LLVM=1 olddefconfig
-          if ! make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz > build.log 2>&1; then
-            echo "=== REINTENTO SOLO ESE TARGET ==="
-            make O=out ARCH=arm64 LLVM=1 V=1 kernel/built-in.a || true
-            echo "=== ARCHIVOS QUE FALTAN EN kernel ==="
-            ls out/kernel/*.o | wc -l
-            df -h .
+          if ! make O=out ARCH=arm64 LLVM=1 -j2 Image.gz > build.log 2>&1; then
+            echo "=== LINEAS DE ERROR ==="
+            grep -n -i -E "error|fatal|killed|no such" build.log | head -40
+            echo "=== ULTIMAS 30 ==="
+            tail -30 build.log
+            free -h
             exit 1
           fi
           tail -20 build.log
