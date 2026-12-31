@@ -47,8 +47,10 @@ jobs:
           cp /tmp/susfs/kernel_patches/include/linux/susfs_def.h include/linux/ || true
           patch -p1 --forward < /tmp/susfs/kernel_patches/50_add_susfs_in_gki-android15-6.6.patch || true
           for f in fs/proc/base.c mm/memory.c; do
-            grep -q "linux/susfs_def.h" $f || sed -i '0,/#include/s//#include <linux\/susfs_def.h>\n#include <linux\/susfs.h>\n#include/' $f
-            head -20 $f | grep susfs || true
+            if ! grep -q "linux/susfs_def.h" $f; then
+              sed -i '/#include <linux\/sched.h>/a #include <linux/susfs_def.h>\n#include <linux/susfs.h>' $f
+            fi
+            grep -n susfs $f | head
           done
           echo "=== REJECTS ==="
           find . -name "*.rej" -print
