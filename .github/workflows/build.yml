@@ -72,8 +72,13 @@ jobs:
           scripts/config --file out/.config --enable KALLSYMS_ALL
           make O=out ARCH=arm64 LLVM=1 olddefconfig
           grep -E "CONFIG_KSU|CONFIG_MODULE_SIG|CONFIG_KALLSYMS" out/.config || true
-          make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz
+          set -o pipefail
+          make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz 2>&1 | tee /tmp/build.log
           ls -lh out/arch/arm64/boot/
+
+      - name: Mostrar error
+        if: failure()
+        run: grep -n -E "error:|undefined|fatal|No rule" /tmp/build.log | head -n 50
 
       - name: Subir Image
         uses: actions/upload-artifact@v4
