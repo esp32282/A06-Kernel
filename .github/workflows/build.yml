@@ -46,15 +46,18 @@ jobs:
           cp /tmp/susfs/kernel_patches/include/linux/susfs.h include/linux/
           cp /tmp/susfs/kernel_patches/include/linux/susfs_def.h include/linux/ || true
           patch -p1 --forward < /tmp/susfs/kernel_patches/50_add_susfs_in_gki-android15-6.6.patch || true
-          for f in fs/proc/base.c mm/memory.c; do
-            if ! grep -q "linux/susfs_def.h" $f; then
-              sed -i '/#include <linux\/sched.h>/a #include <linux/susfs_def.h>\n#include <linux/susfs.h>' $f
-            fi
-            grep -n susfs $f | head
-          done
+          python3 - << 'PY'
+          import pathlib
+          for name in ["fs/namespace.c","fs/proc/base.c","mm/memory.c"]:
+              p=pathlib.Path(name); lines=p.read_text().splitlines(True)
+              if any("susfs_def.h" in l for l in lines): continue
+              idx=max(i for i,l in enumerate(lines[:160]) if l.startswith("#include <linux/"))
+              lines[idx+1:idx+1]=["#ifdef CONFIG_KSU_SUSFS\n","#include <linux/susfs_def.h>\n","#include <linux/susfs.h>\n","#endif\n"]
+              p.write_text("".join(lines)); print(name,"include en linea",idx+2)
+          PY
+          grep -n susfs_def fs/namespace.c fs/proc/base.c mm/memory.c
           echo "=== REJECTS ==="
           find . -name "*.rej" -print
-          for r in $(find . -name "*.rej"); do echo "--- $r"; cat "$r"; done
           ls drivers/kernelsu/ || true
 
       - name: Compilar con config stock
