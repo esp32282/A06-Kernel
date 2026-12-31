@@ -35,7 +35,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev dwarves binutils
           clang-r510928/bin/clang --version | head -1
-          free -h
 
       - name: Compilar con config stock
         run: |
@@ -45,13 +44,16 @@ jobs:
           cp ../../config.txt out/.config
           make O=out ARCH=arm64 LLVM=1 olddefconfig
           scripts/config --file out/.config --disable AUTOFDO_CLANG --disable PROPELLER_CLANG
+          scripts/config --file out/.config --set-str SYSTEM_TRUSTED_KEYS ""
+          scripts/config --file out/.config --set-str SYSTEM_REVOCATION_KEYS ""
+          scripts/config --file out/.config --set-str MODULE_SIG_KEY "certs/signing_key.pem"
+          grep -E "TRUSTED_KEYS|REVOCATION_KEYS|MODULE_SIG_KEY" out/.config
           make O=out ARCH=arm64 LLVM=1 olddefconfig
-          if ! make O=out ARCH=arm64 LLVM=1 -j2 Image.gz > build.log 2>&1; then
+          if ! make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz > build.log 2>&1; then
             echo "=== LINEAS DE ERROR ==="
             grep -n -i -E "error|fatal|killed|no such" build.log | head -40
             echo "=== ULTIMAS 30 ==="
             tail -30 build.log
-            free -h
             exit 1
           fi
           tail -20 build.log
