@@ -57,7 +57,7 @@ jobs:
               p.write_text("".join(lines)); print(name,"include en linea",idx+2)
           p=pathlib.Path("fs/namespace.c"); t=p.read_text()
           if "extern bool susfs_is_current_ksu_domain" not in t:
-              t=t.replace("#include <linux/susfs.h>\n","#include <linux/susfs.h>\nextern bool susfs_is_current_ksu_domain(void);\nextern bool susfs_is_sdcard_android_data_not_decrypted(void);\nextern struct static_key_false susfs_is_hide_sus_mnts_for_non_su_procs_enabled;\n#ifndef CL_COPY_MNT_NS\n#define CL_COPY_MNT_NS BIT(4)\n#endif\n",1)
+              t=t.replace("#include <linux/susfs.h>\n","#include <linux/susfs.h>\nextern bool susfs_is_current_ksu_domain(void);\nextern struct static_key_false susfs_is_sdcard_android_data_not_decrypted;\nextern struct static_key_false susfs_is_hide_sus_mnts_for_non_su_procs_enabled;\n#ifndef CL_COPY_MNT_NS\n#define CL_COPY_MNT_NS BIT(4)\n#endif\n",1)
               p.write_text(t); print("namespace externs metidos")
           PY
           grep -n "susfs_is_current_ksu_domain\|CL_COPY_MNT_NS" fs/namespace.c | head
