@@ -16,16 +16,25 @@ jobs:
           tar xzf Platform.tar.gz -C ../work
           tar xzf Kernel.tar.gz -C ../work
 
+      - name: Cache clang r510928
+        id: cache-clang
+        uses: actions/cache@v4
+        with:
+          path: clang-r510928
+          key: clang-r510928
+
       - name: Descargar clang r510928
+        if: steps.cache-clang.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p clang-r510928
+          curl -sL -o clang.tar.gz "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android15-release/clang-r510928.tar.gz"
+          tar xzf clang.tar.gz -C clang-r510928
+
+      - name: Instalar deps
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev dwarves
-          mkdir -p clang-r510928
-          curl -L -o clang.tar.gz "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android15-release/clang-r510928.tar.gz"
-          ls -lh clang.tar.gz
-          tar xzf clang.tar.gz -C clang-r510928
           clang-r510928/bin/clang --version | head -1
-          ls -lh config.txt
 
       - name: Compilar con config stock
         run: |
@@ -34,6 +43,9 @@ jobs:
           mkdir -p out
           cp ../../config.txt out/.config
           make O=out ARCH=arm64 LLVM=1 olddefconfig
+          scripts/config --file out/.config --disable AUTOFDO_CLANG --disable PROPELLER_CLANG
+          make O=out ARCH=arm64 LLVM=1 olddefconfig
+          grep -i afdo out/.config || true
           if ! make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz > build.log 2>&1; then
             echo "=== ERROR ==="
             grep -n -i -B3 -A3 "error:" build.log | head -60
