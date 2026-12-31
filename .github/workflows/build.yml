@@ -55,10 +55,13 @@ jobs:
               lines[idx+1:idx+1]=["#ifdef CONFIG_KSU_SUSFS\n","#include <linux/susfs_def.h>\n","#include <linux/susfs.h>\n","#endif\n"]
               p.write_text("".join(lines)); print(name,"include en linea",idx+2)
           PY
-          grep -n susfs_def fs/namespace.c fs/proc/base.c mm/memory.c
-          echo "=== REJECTS ==="
-          find . -name "*.rej" -print
-          ls drivers/kernelsu/ || true
+          echo "=== DIAGNOSTICO ==="
+          grep -rn "susfs_is_current_ksu_domain" include/linux/ fs/namespace.c drivers/kernelsu/ fs/susfs.c 2>/dev/null | head -n 20 || true
+          grep -rn "CL_COPY_MNT_NS" include/linux/ fs/namespace.c 2>/dev/null | head -n 20 || true
+          grep -rn "susfs_is_hide_sus_mnts" include/linux/ fs/namespace.c drivers/kernelsu/ fs/susfs.c 2>/dev/null | head -n 20 || true
+          grep -n "SUSFS_VERSION" include/linux/susfs.h drivers/kernelsu/include/*.h 2>/dev/null | head || true
+          head -5 Makefile
+          exit 1
 
       - name: Compilar con config stock
         run: |
@@ -76,18 +79,10 @@ jobs:
           scripts/config --file out/.config --enable MODULE_FORCE_LOAD
           scripts/config --file out/.config --disable MODVERSIONS
           scripts/config --file out/.config --enable KSU
-          scripts/config --file out/.config --enable KSU_MANUAL_HOOK
-          scripts/config --file out/.config --disable KSU_KPROBES_HOOK
           scripts/config --file out/.config --enable KSU_SUSFS
-          scripts/config --file out/.config --enable KSU_SUSFS_HAS_MAGIC_MOUNT
           scripts/config --file out/.config --enable KSU_SUSFS_SUS_PATH
           scripts/config --file out/.config --enable KSU_SUSFS_SUS_MOUNT
-          scripts/config --file out/.config --enable KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT
-          scripts/config --file out/.config --enable KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT
           scripts/config --file out/.config --enable KSU_SUSFS_SUS_KSTAT
-          scripts/config --file out/.config --enable KSU_SUSFS_SUS_OVERLAYFS
-          scripts/config --file out/.config --enable KSU_SUSFS_TRY_UMOUNT
-          scripts/config --file out/.config --enable KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT
           scripts/config --file out/.config --enable KSU_SUSFS_SPOOF_UNAME
           scripts/config --file out/.config --enable KSU_SUSFS_ENABLE_LOG
           scripts/config --file out/.config --enable KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
