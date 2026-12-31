@@ -18,7 +18,8 @@ jobs:
         run: |
           cd work
           echo "=== kleaf_setup_env.sh ==="
-          cat kernel/kernel_device_modules-6.6/kernel/kleaf/kleaf_setup_env.sh
+          find . -name "kleaf_setup_env.sh" -exec echo {} \; -exec cat {} \;
           echo "=== defconfig donde ==="
           find . -name "*mediatek-bazel*" 2>/dev/null | head
           find . -name "*a06*defconfig*" 2>/dev/null | head
+          true
