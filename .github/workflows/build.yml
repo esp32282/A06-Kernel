@@ -1,0 +1,29 @@
+name: Build kernel
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extraer Platform y Kernel
+        run: |
+          curl -L -o base.zip https://github.com/esp32282/A06-Kernel/releases/download/V1/SM-A065F.zip
+          mkdir -p src work
+          cd src && unzip -q ../base.zip && unzip -q SM-A065F_15_Opensource.zip
+          tar xzf Platform.tar.gz -C ../work
+          tar xzf Kernel.tar.gz -C ../work
+
+      - name: Revisar tools y prebuilts
+        run: |
+          cd work
+          ls tools/ 2>/dev/null | head -20 || true
+          ls prebuilts/clang/host/linux-x86/ 2>/dev/null || true
+          ls build/ 2>/dev/null | head || true
+          df -h . | tail -1
+
+      - name: Compilar mgk_64_k66
+        run: |
+          cd work
+          export PROJECT=mgk TARGET=64 MODE=k66
+          tools/bazel build --config=stamp -- //kernel/kernel_device_modules-6.6:${PROJECT}_${TARGET}_${MODE} 2>&1 | tail -100
