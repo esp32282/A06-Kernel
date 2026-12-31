@@ -6,6 +6,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Extraer Platform y Kernel
         run: |
           curl -L -o base.zip https://github.com/esp32282/A06-Kernel/releases/download/V1/SM-A065F.zip
@@ -19,18 +21,19 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang lld llvm bc bison flex libssl-dev libelf-dev dwarves
           clang --version | head -1
+          ls -lh config.txt
 
-      - name: Ver defconfigs
+      - name: Compilar con config stock
         run: |
-          cd work
-          wc -l kernel/kernel_device_modules-6.6/arch/arm64/configs/*defconfig
-          head -20 kernel/kernel_device_modules-6.6/arch/arm64/configs/a06_defconfig
-
-      - name: Compilar con make
-        run: |
-          cd work
-          cp kernel/kernel_device_modules-6.6/arch/arm64/configs/*defconfig kernel-6.6/arch/arm64/configs/ || true
-          cd kernel-6.6
-          make O=out ARCH=arm64 LLVM=1 a06_defconfig 2>&1 | tail -30
-          make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz 2>&1 | tail -50
+          cd work/kernel-6.6
+          mkdir -p out
+          cp ../../config.txt out/.config
+          make O=out ARCH=arm64 LLVM=1 olddefconfig
+          if ! make O=out ARCH=arm64 LLVM=1 -j$(nproc) Image.gz > build.log 2>&1; then
+            echo "=== ERROR ==="
+            grep -n -i -B3 -A3 "error:" build.log | head -60
+            tail -30 build.log
+            exit 1
+          fi
+          tail -20 build.log
           ls -lh out/arch/arm64/boot/
